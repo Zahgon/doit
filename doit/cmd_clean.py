@@ -54,25 +54,10 @@ class Clean(DoitCmdBase):
 
     def clean_tasks(self, tasks, dryrun, cleanforget):
         """ensure task clean-action is executed only once"""
-        cleaned = set()
-        forget_tasks = cleanforget and not dryrun
-        for task in tasks:
-            if task.name not in cleaned:
-                cleaned.add(task.name)
-                task.clean(self.outstream, dryrun)
-                if forget_tasks:
-                    self.dep_manager.remove(task.name)
-        self.dep_manager.close()
+        pass
 
     def _expand(self, clean_list):
-        result = []
-        for name in clean_list:
-            if '*' in name:
-                result.extend(t.name for t in self.task_list
-                              if fnmatch.fnmatch(t.name, name))
-            else:
-                result.append(name)
-        return result
+        pass
 
     def _execute(self, dryrun, cleandep, cleanall, cleanforget,
                  pos_args=None):
@@ -87,40 +72,7 @@ class Clean(DoitCmdBase):
         @var selected_tasks (list - string): list of tasks selected
                                              from cmd-line
         """
-        tasks = TaskControl(self.task_list).tasks
-        # behavior of cleandep is different if selected_tasks comes from
-        # command line or DOIT_CONFIG.default_tasks
-        selected_tasks = pos_args
-        check_tasks_exist(tasks, selected_tasks, skip_wildcard=True)
-
-        # get base list of tasks to be cleaned
-        if cleanall:
-            cleandep = True
-            clean_list = [t.name for t in self.task_list]
-        elif selected_tasks:  # from command line
-            clean_list = self._expand(selected_tasks)
-        else:
-            # if not cleaning specific task enable clean_dep automatically
-            cleandep = True
-            if self.sel_tasks is not None:
-                clean_list = self._expand(self.sel_tasks)  # default tasks from config
-            else:
-                clean_list = [t.name for t in self.task_list]
-            # note: reversing is not required, but helps reversing
-            # execution order even if there are no restrictions about order.
-            clean_list.reverse()
-
-        tree = CleanDepTree()
-        # include dependencies in list
-        if cleandep:
-            for name in clean_list:
-                tree.build_nodes_with_deps(tasks, name)
-        # include only subtasks in list
-        else:
-            tree.build_nodes(tasks, clean_list)
-
-        to_clean = [tasks[x] for x in tree.flat()]
-        self.clean_tasks(to_clean, dryrun, cleanforget)
+        pass
 
 
 class CleanDepTree:
@@ -135,43 +87,15 @@ class CleanDepTree:
 
     def build_nodes_with_deps(self, tasks, task_name):
         """build node including task_dep's"""
-        if task_name in self._processed:
-            return
-        else:
-            self._processed.add(task_name)
-
-        # add node itself if not in list of nodes
-        self.nodes.setdefault(task_name, [])
-        task = tasks[task_name]
-        # reversing not required
-        for dep_name in reversed(task.setup_tasks + task.task_dep):
-            rev_dep = self.nodes.setdefault(dep_name, [])
-            rev_dep.append(task_name)
-            self.build_nodes_with_deps(tasks, dep_name)
+        pass
 
     def build_nodes(self, tasks, clean_list):
         """build nodes with sub-tasks but no other task_dep"""
-        for name in clean_list:
-            # add node itself if not in list of nodes
-            self.nodes.setdefault(name, [])
-            task = tasks[name]
-            # reversing not required
-            for dep_name in reversed(task.task_dep):
-                if tasks[dep_name].subtask_of == name:
-                    rev_dep = self.nodes.setdefault(dep_name, [])
-                    rev_dep.append(name)
+        pass
 
     def flat(self):
         """return list of tasks in the order they should be `clean` """
-        to_clean = []
-        while self.nodes:
-            head, children = self.nodes.popitem(0)
-            to_clean.extend([x for x in self._get_leafs(head, children)])
-        return to_clean
+        pass
 
     def _get_leafs(self, name, children):
-        for child_name in children:
-            if child_name in self.nodes:
-                grand = self.nodes.pop(child_name)
-                yield from self._get_leafs(child_name, grand)
-        yield name
+        pass

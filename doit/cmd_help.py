@@ -124,59 +124,18 @@ class Help(DoitCmdBase):
 
         :var cmds: dict name -> Command class
         """
-        print("doit -- automation tool")
-        print("https://pydoit.org")
-        print('')
-        print("Commands")
-        for cmd_name in sorted(cmds.keys()):
-            cmd = cmds[cmd_name]
-            print("  {} {:16s}  {}".format(
-                self.bin_name, cmd_name, cmd.doc_purpose))
-        print("")
-        cmd_help = "  {} help".format(self.bin_name)
-        for line in [
-                "{}              show help / reference",
-                "{} task         show help on task dictionary fields",
-                "{} <command>    show command usage",
-                "{} <task-name>  show task usage"]:
-            print(line.format(cmd_help))
+        pass
 
 
     @staticmethod
     def print_task_help():
         """print help for 'task' usage """
-        print(HELP_TASK)
+        pass
 
     def _execute(self, pos_args):
         """execute help for specific task"""
-        task_name = pos_args[0]
-        tasks = dict([(t.name, t) for t in self.task_list])
-        task = tasks.get(task_name, None)
-        if not task:
-            return False
-        print("%s  %s" % (task.name, task.doc))
-        params = list(task.creator_params) + list(task.params)
-        taskcmd = TaskParse([CmdOption(opt) for opt in params])
-        for opt in taskcmd.options:
-            print("\n".join(opt.help_doc()))
-        return True
+        pass
 
     def execute(self, params, args):
         """execute cmd 'help' """
-        if len(args) != 1:
-            self.print_usage(self.cmds)
-        elif args[0] == 'task':
-            self.print_task_help()
-        # help on command
-        elif args[0] in self.cmds:
-            cmd = self.cmds[args[0]](cmds=self._cmds, **self.init_kwargs)
-            print(cmd.help())
-        else:
-            # help of specific task
-            try:
-                # call base class implementation to run self._execute()
-                if not DoitCmdBase.execute(self, params, args):
-                    self.print_usage(self.cmds)
-            except InvalidDodoFile:
-                self.print_usage(self.cmds)
-        return 0
+        pass

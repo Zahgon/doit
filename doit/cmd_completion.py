@@ -54,125 +54,34 @@ class TabCompletion(DoitCmdBase):
             self.cmds = cmds.to_dict()  # dict name - Command class
 
     def execute(self, opt_values, pos_args):
-        if opt_values['shell'] == 'bash':
-            self._generate_bash(opt_values, pos_args)
-        elif opt_values['shell'] == 'zsh':
-            self._generate_zsh(opt_values, pos_args)
-        else:
-            msg = 'Invalid option for --shell "{0}"'
-            raise InvalidCommand(msg.format(opt_values['shell']))
+        pass
 
     @classmethod
     def _bash_cmd_args(cls, cmd):
         """return case item for completion of specific sub-command"""
-        comp = []
-        if 'TASK' in cmd.doc_usage:
-            comp.append('${tasks}')
-        if 'COMMAND' in cmd.doc_usage:
-            comp.append('${sub_cmds}')
-        if comp:
-            completion = '-W "{0}"'.format(' '.join(comp))
-        else:
-            completion = '-f'  # complete file
-        return bash_subcmd_arg.format(cmd_name=cmd.name, completion=completion)
+        pass
 
 
     def _generate_bash(self, opt_values, pos_args):
         # some applications built with doit do not use dodo.py files
-        for opt in self.get_options():
-            if opt.name == 'dodoFile':
-                get_dodo_part = bash_get_dodo
-                pt_list_param = '--file="$dodof"'
-                break
-        else:
-            get_dodo_part = ''
-            pt_list_param = ''
-
-        # dict with template values
-        pt_bin_name = os.path.split(sys.argv[0])[1]
-        tmpl_vars = {
-            'pt_bin_name': pt_bin_name,
-            'pt_cmds': ' '.join(sorted(self.cmds)),
-            'pt_list_param': pt_list_param,
-        }
-
-        # if hardcode tasks
-        if opt_values['hardcode_tasks']:
-            if getattr(self.loader, 'API', 1) == 2:
-                self.loader.setup(opt_values)
-                self.loader.load_doit_config()
-                self.task_list = self.loader.load_tasks(cmd=self, pos_args=pos_args)
-            else:
-                self.task_list, _ = self.loader.load_tasks(
-                    self, opt_values, pos_args)
-            task_names = (t.name for t in self.task_list if not t.subtask_of)
-            tmpl_vars['pt_tasks'] = '"{0}"'.format(' '.join(sorted(task_names)))
-        else:
-            tmpl_list_cmd = "$({0} list {1} --quiet 2>/dev/null)"
-            tmpl_vars['pt_tasks'] = tmpl_list_cmd.format(pt_bin_name,
-                                                         pt_list_param)
-
-        # case statement to complete sub-commands
-        cmds_args = []
-        for name in sorted(self.cmds):
-            cmd_class = self.cmds[name]
-            cmd = cmd_class(**self.init_kwargs)
-            cmds_args.append(self._bash_cmd_args(cmd))
-        comp_subcmds = ("\n    case ${words[1]} in\n"
-                        + "".join(cmds_args)
-                        + "\n    esac\n")
-
-        template = Template(
-            bash_start + bash_opt_file + get_dodo_part
-            + bash_task_list + bash_first_arg
-            + comp_subcmds + bash_end)
-        self.outstream.write(template.safe_substitute(tmpl_vars))
+        pass
 
 
     @staticmethod
     def _zsh_arg_line(opt):
         """create a text line for completion of a command arg"""
-        # '(-c|--continue)'{-c,--continue}'[continue executing tasks...]' \
-        # '--db-file[file used to save successful runs]' \
-        if opt.short and opt.long:
-            tmpl = ('"(-{0.short}|--{0.long})"{{-{0.short},--{0.long}}}"'
-                    '[{help}]" \\')
-        elif not opt.short and opt.long:
-            tmpl = '"--{0.long}[{help}]" \\'
-        elif opt.short and not opt.long:
-            tmpl = '"-{0.short}[{help}]" \\'
-        else:  # without short or long options cant be really used
-            return ''
-        ohelp = opt.help.replace(']', r'\]').replace('"', r'\"')
-        return tmpl.format(opt, help=ohelp).replace('\n', ' ')
+        pass
 
 
     @classmethod
     def _zsh_arg_list(cls, cmd):
         """return list of arguments lines for zsh completion"""
-        args = []
-        for opt in cmd.get_options():
-            args.append(cls._zsh_arg_line(opt))
-        if 'TASK' in cmd.doc_usage:
-            args.append("'*::task:(($tasks))'")
-        if 'COMMAND' in cmd.doc_usage:
-            args.append("'::cmd:(($commands))'")
-        return args
+        pass
 
     @classmethod
     def _zsh_cmd_args(cls, cmd):
         """create the content for "case" statement with all command options """
-        arg_lines = cls._zsh_arg_list(cmd)
-        tmpl = """
-      ({cmd_name})
-          _command_args=(
-            {args_body}
-            ''
-        )
-      ;;
-"""
-        args_body = '\n            '.join(arg_lines)
-        return tmpl.format(cmd_name=cmd.name, args_body=args_body)
+        pass
 
 
     # TODO:
@@ -181,42 +90,7 @@ class TabCompletion(DoitCmdBase):
     # task options
     def _generate_zsh(self, opt_values, pos_args):
         # deal with doit commands
-        cmds_desc = []
-        cmds_args = []
-        for name in sorted(self.cmds):
-            cmd_class = self.cmds[name]
-            cmd = cmd_class(**self.init_kwargs)
-            cmds_desc.append("    '{0}: {1}'".format(cmd.name, cmd.doc_purpose))
-            cmds_args.append(self._zsh_cmd_args(cmd))
-
-        template_vars = {
-            'pt_bin_name': sys.argv[0].split('/')[-1],
-            'pt_cmds': '\n    '.join(cmds_desc),
-            'pt_cmds_args': '\n'.join(cmds_args),
-        }
-
-        if opt_values['hardcode_tasks']:
-            if getattr(self.loader, 'API', 1) == 2:
-                self.loader.setup(opt_values)
-                self.loader.load_doit_config()
-                self.task_list = self.loader.load_tasks(cmd=self, pos_args=pos_args)
-            else:
-                self.task_list, _ = self.loader.load_tasks(
-                    self, opt_values, pos_args)
-            lines = []
-            for task in self.task_list:
-                if not task.subtask_of:
-                    lines.append("'{0}: {1}'".format(task.name, task.doc))
-            template_vars['pt_tasks'] = '(\n{0}\n)'.format(
-                '\n'.join(sorted(lines)))
-        else:
-            tmp_tasks = Template(
-                '''("${(f)$($pt_bin_name list --template '{name}: {doc}')}")''')
-            template_vars['pt_tasks'] = tmp_tasks.safe_substitute(template_vars)
-
-
-        template = Template(zsh_start)
-        self.outstream.write(template.safe_substitute(template_vars))
+        pass
 
 
 

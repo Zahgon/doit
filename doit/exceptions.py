@@ -65,11 +65,11 @@ class CatchedException():
 
     def get_msg(self):
         """return full exception description (includes traceback)"""
-        return "%s\n%s" % (self.message, "".join(self.traceback))
+        pass
 
     def get_name(self):
         """get fail kind name"""
-        return self.__class__.__name__
+        pass
 
     def __repr__(self):
         return "(<%s> %s)" % (self.get_name(), self.message)

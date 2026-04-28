@@ -26,22 +26,17 @@ class DefaultUpdate(dict):
 
     def set_default(self, key, value):
         """set default value for given key"""
-        dict.__setitem__(self, key, value)
+        pass
 
     def add_defaults(self, source):
         """add default values from another dict
         @param source: (dict)"""
-        for key, value in source.items():
-            if key not in self:
-                self.set_default(key, value)
+        pass
 
     def update_defaults(self, update_dict):
         """like dict.update but do not update items that have
         a non-default value"""
-        for key, value in update_dict.items():
-            if key in self._non_default_keys:
-                continue
-            self.set_default(key, value)
+        pass
 
     def __setitem__(self, key, value):
         """overwrite to keep track of _non_default_keys"""
@@ -112,18 +107,11 @@ class CmdOption:
 
     def set_default(self, val):
         """set default value, value is already the expected type"""
-        if self.type is list:
-            self.default = copy.copy(val)
-        else:
-            self.default = val
+        pass
 
     def validate_choice(self, given_value):
         """raise error is value is not a valid choice"""
-        if given_value not in self.choices:
-            msg = ("Error parsing parameter '{}'. "
-                   "Provided '{}' but available choices are: {}.")
-            choices = ", ".join(f"'{k}'" for k in self.choices.keys())
-            raise CmdParseError(msg.format(self.name, given_value, choices))
+        pass
 
 
     _boolean_states = {
@@ -132,74 +120,27 @@ class CmdOption:
     }
     def str2boolean(self, str_val):
         """convert string to boolean"""
-        try:
-            return self._boolean_states[str_val.lower()]
-        except Exception:
-            raise ValueError('Not a boolean: {}'.format(str_val))
+        pass
 
     def str2type(self, str_val):
         """convert string value to option type value"""
-        try:
-            # no conversion if value is not a string
-            if not isinstance(str_val, str):
-                val = str_val
-            elif self.type is bool:
-                val = self.str2boolean(str_val)
-            elif self.type is list:
-                parts = [p.strip() for p in str_val.split(',')]
-                val = [p for p in parts if p]  # remove empty strings
-            else:
-                val = self.type(str_val)
-        except ValueError as exception:
-            msg = (f"Error parsing parameter '{self.name}' {self.type}.\n"
-                   f"{exception}\n")
-            raise CmdParseError(msg)
-
-        if self.choices:
-            self.validate_choice(val)
-        return val
+        pass
 
 
     @staticmethod
     def _print_2_columns(col1, col2):
         """print using a 2-columns format """
-        column1_len = 24
-        column2_start = 28
-        left = (col1).ljust(column1_len)
-        right = col2.replace('\n', '\n' + column2_start * ' ')
-        return "  %s  %s" % (left, right)
+        pass
 
     def help_param(self):
         """return string of option's short and long name
         i.e.:   -f ARG, --file=ARG
         """
-        opts_str = []
-        if self.short:
-            if self.type is bool:
-                opts_str.append('-%s' % self.short)
-            else:
-                opts_str.append('-%s %s' % (self.short, self.metavar))
-        if self.long:
-            if self.type is bool:
-                opts_str.append('--%s' % self.long)
-            else:
-                opts_str.append('--%s=%s' % (self.long, self.metavar))
-        return ', '.join(opts_str)
+        pass
 
     def help_choices(self):
         """return string with help for option choices"""
-        if not self.choices:
-            return ''
-
-        # if choice has a description display one choice per line...
-        if any(self.choices.values()):
-            items = []
-            for choice in sorted(self.choices):
-                items.append("\n{}: {}".format(choice, self.choices[choice]))
-            return "\nchoices:" + "".join(items)
-        # ... otherwise display in a single line
-        else:
-            return "\nchoices: " + ", ".join(sorted(self.choices.keys()))
+        pass
 
 
     def help_doc(self):
@@ -209,26 +150,7 @@ class CmdOption:
         For commands a better and more complete version is used.
         see cmd_base:Command.help
         """
-        # ignore option that cant be modified on cmd line
-        if not (self.short or self.long):
-            return []
-
-        text = []
-        opt_str = self.help_param()
-        # TODO It should always display option's default value
-        opt_help = self.help % {'default': self.default}
-        opt_choices = self.help_choices()
-        opt_config = 'config: {}'.format(self.name)
-        opt_env = ', environ: {}'.format(self.env_var) if self.env_var else ''
-
-        desc = f'{opt_help} {opt_choices} ({opt_config}{opt_env})'
-        text.append(self._print_2_columns(opt_str, desc))
-        # print bool inverse option
-        if self.inverse:
-            opt_str = '--%s' % self.inverse
-            opt_help = 'opposite of --%s' % self.long
-            text.append(self._print_2_columns(opt_str, opt_help))
-        return text
+        pass
 
 
 
@@ -251,56 +173,29 @@ class CmdParse:
     @property
     def options(self):
         """return list of options for backward compatibility"""
-        return list(self._options.values())
+        pass
 
     def get_short(self):
         """return string with short options for getopt"""
-        short_list = ""
-        for opt in self._options.values():
-            if not opt.short:
-                continue
-            short_list += opt.short
-            # ':' means option takes a value
-            if opt.type is not bool:
-                short_list += ':'
-        return short_list
+        pass
 
     def get_long(self):
         """return list with long options for getopt"""
-        long_list = []
-        for opt in self._options.values():
-            long_name = opt.long
-            if not long_name:
-                continue
-            # '=' means option takes a value
-            if opt.type is not bool:
-                long_name += '='
-            long_list.append(long_name)
-            if opt.inverse:
-                long_list.append(opt.inverse)
-        return long_list
+        pass
 
     def get_option(self, opt_str):
         """return tuple
             - CmdOption from matching opt_str. or None
             - (bool) matched inverse
         """
-        for opt in self._options.values():
-            if opt_str in ('-' + opt.short, '--' + opt.long):
-                return opt, False
-            if opt_str == '--' + opt.inverse:
-                return opt, True
-        return None, None
+        pass
 
     def overwrite_defaults(self, new_defaults):
         """overwrite self.options default values
 
         This values typically come from an INI file
         """
-        for key, val in new_defaults.items():
-            if key in self._options:
-                opt = self._options[key]
-                opt.set_default(opt.str2type(val))
+        pass
 
 
     def parse_only(self, in_args, params=None):
@@ -312,28 +207,7 @@ class CmdParse:
                            where the key is the name of the option.
              pos_args (list - string): positional arguments
         """
-        params = params if params else {}
-
-        # parse cmdline options using getopt
-        try:
-            opts, args = getopt.getopt(in_args, self.get_short(),
-                                       self.get_long())
-        except Exception as error:
-            msg = (f"Error parsing {self._type}: {error} "
-                   f"(parsing options: {self.options}). Got: {in_args}")
-            raise CmdParseError(msg)
-
-        # update params with values from command line
-        for opt, val in opts:
-            this, inverse = self.get_option(opt)
-            if this.type is bool:
-                params[this.name] = not inverse
-            elif this.type is list:
-                params[this.name].append(val)
-            else:
-                params[this.name] = this.str2type(val)
-
-        return params, args
+        pass
 
 
     def parse(self, in_args):
@@ -350,19 +224,7 @@ class CmdParse:
                            where the key is the name of the option.
              pos_args (list - string): positional arguments
         """
-        params = DefaultUpdate()
-        # add default values
-        for opt in self._options.values():
-            params.set_default(opt.name, opt.default)
-
-        # get values from shell ENV
-        for opt in self._options.values():
-            if opt.env_var:
-                val = os.getenv(opt.env_var)
-                if val is not None:
-                    params[opt.name] = opt.str2type(val)
-
-        return self.parse_only(in_args, params)
+        pass
 
 
 

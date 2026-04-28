@@ -163,27 +163,7 @@ class Run(DoitCmdBase):
 
         Also set CmdOption choices.
         """
-        # built-in reporters
-        reporters = {
-            'console': reporter.ConsoleReporter,
-            'executed-only': reporter.ExecutedOnlyReporter,
-            'json': reporter.JsonReporter,
-            'zero': reporter.ZeroReporter,
-            'error-only': reporter.ErrorOnlyReporter,
-        }
-
-        # plugins
-        plugins = PluginDict()
-        plugins.add_plugins(self.config, 'REPORTER')
-        reporters.update(plugins.to_dict())
-
-        # set choices for reporter cmdoption
-        # sub-classes might not have this option
-        if 'reporter' in self.cmdparser:
-            choices = {k: v.desc for k, v in reporters.items()}
-            self.cmdparser['reporter'].choices = choices
-
-        return reporters
+        pass
 
 
     def _execute(self, outfile,
@@ -198,71 +178,4 @@ class Run(DoitCmdBase):
                        from DOIT_CONFIG - never from command line)
                (reporter instance) - only used in unittests
         """
-        # configure PythonAction
-        PythonAction.pm_pdb = pdb
-
-        # get tasks to be executed
-        # self.control is saved on instance to be used by 'auto' command
-        self.control = TaskControl(self.task_list,
-                                   auto_delayed_regex=auto_delayed_regex)
-        self.control.process(self.sel_tasks)
-
-        if single:
-            self.control.process(self.sel_tasks)
-            for task_name in self.control.selected_tasks:
-                task = self.control.tasks[task_name]
-                if task.has_subtask:
-                    for task_name in task.task_dep:
-                        sub_task = self.control.tasks[task_name]
-                        sub_task.task_dep = []
-                else:
-                    task.task_dep = []
-
-        # reporter
-        if isinstance(reporter, str):
-            reporter_cls = self.reporters[reporter]
-        else:
-            # user defined class
-            reporter_cls = reporter
-
-        # outstream
-        if isinstance(outfile, str):
-            outstream = codecs.open(outfile, 'w', encoding='utf-8')
-        else:  # outfile is a file-like object (like StringIO or sys.stdout)
-            outstream = outfile
-        self.outstream = outstream
-
-        # run
-        try:
-            if isinstance(reporter_cls, type):
-                reporter_obj = reporter_cls(
-                    outstream, {'failure_verbosity': failure_verbosity})
-            else:  # also accepts reporter instances
-                reporter_obj = reporter_cls
-
-            stream = Stream(verbosity, force_verbosity)
-            run_args = [self.dep_manager, reporter_obj,
-                        continue_, always, stream]
-
-            if num_process == 0:
-                RunnerClass = Runner
-            else:
-                if par_type == 'process':
-                    RunnerClass = MRunner
-                    if not MRunner.available():
-                        RunnerClass = MThreadRunner
-                        sys.stderr.write(
-                            "WARNING: multiprocessing module not available, "
-                            "running in parallel using threads.")
-                elif par_type == 'thread':
-                    RunnerClass = MThreadRunner
-                else:
-                    msg = "Invalid parallel type %s"
-                    raise InvalidCommand(msg % par_type)
-                run_args.append(num_process)
-
-            runner = RunnerClass(*run_args)
-            return runner.run_all(self.control.task_dispatcher())
-        finally:
-            if isinstance(outfile, str):
-                outstream.close()
+        pass

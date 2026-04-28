@@ -20,8 +20,7 @@ class DatabaseException(Exception):
 
 def get_md5(input_data):
     """return md5 from string or unicode"""
-    byte_data = input_data.encode("utf-8")
-    return hashlib.md5(byte_data).hexdigest()
+    pass
 
 
 def get_file_md5(path):
@@ -30,15 +29,7 @@ def get_file_md5(path):
     @param path: (string) file path
     @return: (string) md5
     """
-    with open(path, 'rb') as file_data:
-        md5 = hashlib.md5()
-        block_size = 128 * md5.block_size
-        while True:
-            data = file_data.read(block_size)
-            if not data:
-                break
-            md5.update(data)
-    return md5.hexdigest()
+    pass
 
 
 class JSONCodec():
@@ -48,10 +39,10 @@ class JSONCodec():
         self.decoder = json.JSONDecoder()
 
     def encode(self, data):
-        return self.encoder.encode(data)
+        pass
 
     def decode(self, data):
-        return self.decoder.decode(data)
+        pass
 
 
 
@@ -69,34 +60,15 @@ class JsonDB:
 
     def _load(self):
         """load db content from file"""
-        db_file = open(self.name, 'r')
-        try:
-            try:
-                return self.codec.decode(db_file.read())
-            except ValueError as error:
-                # file contains corrupted json data
-                fname = os.path.abspath(self.name)
-                msg = (f"{error.args[0]}\nInvalid JSON data in {fname}\n"
-                       "To fix this problem, you can just remove the "
-                       "corrupted file, a new one will be generated.\n")
-                error.args = (msg,)
-                raise DatabaseException(msg)
-        finally:
-            db_file.close()
+        pass
 
     def dump(self):
         """save DB content in file"""
-        try:
-            db_file = open(self.name, 'w')
-            db_file.write(self.codec.encode(self._db))
-        finally:
-            db_file.close()
+        pass
 
     def set(self, task_id, dependency, value):
         """Store value in the DB."""
-        if task_id not in self._db:
-            self._db[task_id] = {}
-        self._db[task_id][dependency] = value
+        pass
 
 
     def get(self, task_id, dependency):
@@ -104,29 +76,25 @@ class JsonDB:
 
         @return: (string) or (None) if entry not found
         """
-        if task_id in self._db:
-            return self._db[task_id].get(dependency, None)
+        pass
 
 
     def in_(self, task_id):
         """@return bool if task_id is in DB"""
-        return task_id in self._db
+        pass
 
 
     def remove(self, task_id):
         """remove saved dependencies from DB for taskId"""
-        if task_id in self._db:
-            del self._db[task_id]
+        pass
 
     def remove_all(self):
         """remove saved dependencies from DB for all tasks"""
-        self._db = {}
+        pass
 
 
 def get_dbm_module(mod_name):
-    if mod_name:
-        return importlib.import_module(mod_name)
-    return importlib.import_module('dbm')  # use system default
+    pass
 
 
 class DbmDB:
@@ -175,17 +143,12 @@ class DbmDB:
 
     def dump(self):
         """save/close DBM file"""
-        for task_id in self.dirty:
-            self._dbm[task_id] = self.codec.encode(self._db[task_id])
-        self._dbm.close()
+        pass
 
 
     def set(self, task_id, dependency, value):
         """Store value in the DB."""
-        if task_id not in self._db:
-            self._db[task_id] = {}
-        self._db[task_id][dependency] = value
-        self.dirty.add(task_id)
+        pass
 
 
     def _in_dbm(self, key):
@@ -195,7 +158,7 @@ class DbmDB:
 
          for get()/set() key is convert to bytes but not for 'in'
         """
-        return key.encode('utf-8') in self._dbm
+        pass
 
 
     def get(self, task_id, dependency):
@@ -203,40 +166,22 @@ class DbmDB:
 
         :return: string or None if entry not found
         """
-        # optimization, just try to get it without checking it exists
-        if task_id in self._db:
-            return self._db[task_id].get(dependency, None)
-        else:
-            try:
-                task_data = self._dbm[task_id]
-            except KeyError:
-                return
-            self._db[task_id] = self.codec.decode(task_data.decode('utf-8'))
-            return self._db[task_id].get(dependency, None)
+        pass
 
 
     def in_(self, task_id):
         """@return bool if task_id is in DB"""
-        return self._in_dbm(task_id) or task_id in self.dirty
+        pass
 
 
     def remove(self, task_id):
         """remove saved dependencies from DB for taskId"""
-        if task_id in self._db:
-            del self._db[task_id]
-        if self._in_dbm(task_id):
-            del self._dbm[task_id]
-        if task_id in self.dirty:
-            self.dirty.remove(task_id)
+        pass
 
 
     def remove_all(self):
         """remove saved dependencies from DB for all tasks"""
-        self._db = {}
-        self._dbm.close()
-        del self._dbm
-        self._dbm = self.module.open(self.name, 'n')
-        self.dirty = set()
+        pass
 
 
 
@@ -252,98 +197,37 @@ class SqliteDB:
 
     def _sqlite3(self, name):
         """Open/create a sqlite3 DB file"""
-
-        # Import sqlite here so it's only imported when required
-        import sqlite3
-        def dict_factory(cursor, row):
-            """convert row to dict"""
-            data = {}
-            for idx, col in enumerate(cursor.description):
-                data[col[0]] = row[idx]
-            return data
-        def converter(data):
-            return self.codec.decode(data.decode('utf-8'))
-
-        sqlite3.register_adapter(list, self.codec.encode)
-        sqlite3.register_adapter(dict, self.codec.encode)
-        sqlite3.register_converter("json", converter)
-        conn = sqlite3.connect(
-            name,
-            detect_types=sqlite3.PARSE_DECLTYPES | sqlite3.PARSE_COLNAMES,
-            isolation_level='DEFERRED')
-        conn.row_factory = dict_factory
-        sqlscript = """
-            create table if not exists doit (
-                task_id text not null primary key,
-                task_data json
-            );"""
-        try:
-            conn.execute(sqlscript)
-        except sqlite3.DatabaseError as exception:
-            new_message = (
-                'Dependencies file in %(filename)s seems to use '
-                'an bad format or is corrupted.\n'
-                'To fix the issue you can just remove the database file(s) '
-                'and a new one will be generated.'
-                'Original error: %(msg)s'
-                % {'filename': repr(name), 'msg': str(exception)})
-            raise DatabaseException(new_message)
-        return conn
+        pass
 
     def get(self, task_id, dependency):
         """Get value stored in the DB.
 
         @return: (string) or (None) if entry not found
         """
-        if task_id in self._cache:
-            return self._cache[task_id].get(dependency, None)
-        else:
-            data = self._cache[task_id] = self._get_task_data(task_id)
-            return data.get(dependency, None)
+        pass
 
     def _get_task_data(self, task_id):
-        data = self._conn.execute('select task_data from doit where task_id=?',
-                                  (task_id,)).fetchone()
-        return data['task_data'] if data else {}
+        pass
 
     def set(self, task_id, dependency, value):
         """Store value in the DB."""
-        if task_id not in self._cache:
-            self._cache[task_id] = {}
-        self._cache[task_id][dependency] = value
-        self._dirty.add(task_id)
+        pass
 
 
     def in_(self, task_id):
-        if task_id in self._cache:
-            return True
-        if self._conn.execute('select task_id from doit where task_id=?',
-                              (task_id,)).fetchone():
-            return True
-        return False
+        pass
 
     def dump(self):
         """save/close sqlite3 DB file"""
-        for task_id in self._dirty:
-            self._conn.execute('insert or replace into doit values (?,?)',
-                               (task_id, self.codec.encode(self._cache[task_id])))
-        self._conn.commit()
-        self._conn.close()
-        self._dirty = set()
+        pass
 
     def remove(self, task_id):
         """remove saved dependencies from DB for taskId"""
-        if task_id in self._cache:
-            del self._cache[task_id]
-        if task_id in self._dirty:
-            self._dirty.remove(task_id)
-        self._conn.execute('delete from doit where task_id=?', (task_id,))
+        pass
 
     def remove_all(self):
         """remove saved dependencies from DB for all task"""
-        self._conn.execute('delete from doit')
-        self._cache = {}
-        self._dirty = set()
+        pass
 
 
 class FileChangedChecker:
@@ -352,10 +236,10 @@ class FileChangedChecker:
     CheckerError = os.error
 
     def exists(self, file_path):
-        return os.path.exists(file_path)
+        pass
 
     def info(self, file_path):
-        return os.stat(file_path)
+        pass
 
     def check_modified(self, file_path, file_stat, state):
         """Check if file in file_path is modified from previous "state".
@@ -396,40 +280,22 @@ class MD5Checker(FileChangedChecker):
     def check_modified(self, file_path, file_stat, state):
         """Check if file in file_path is modified from previous "state".
         """
-        timestamp, size, file_md5 = state
-
-        # 1 - if timestamp is not modified file is the same
-        if file_stat.st_mtime == timestamp:
-            return False
-
-        # 2 - if size is different file is modified
-        if file_stat.st_size != size:
-            return True
-
-        # 3 - check md5
-        return file_md5 != get_file_md5(file_path)
+        pass
 
 
     def get_state(self, dep, current_state):
-        timestamp = os.path.getmtime(dep)
-        # time optimization. if dep is already saved with current
-        # timestamp skip calculating md5
-        if current_state and current_state[0] == timestamp:
-            return
-        size = os.path.getsize(dep)
-        md5 = get_file_md5(dep)
-        return timestamp, size, md5
+        pass
 
 
 class TimestampChecker(FileChangedChecker):
     """Checker that use only the timestamp."""
 
     def check_modified(self, file_path, file_stat, state):
-        return file_stat.st_mtime != state
+        pass
 
     def get_state(self, dep, current_state):
         """@returns float: mtime for file `dep`"""
-        return os.path.getmtime(dep)
+        pass
 
 
 # name of checkers class available
@@ -454,23 +320,17 @@ class DependencyStatus:
         """sets state and append reason for not being up-to-date
         :return boolean: processing should be interrupted
         """
-        self.status = status
-        if self.get_log:
-            self.reasons[reason].append(arg)
-        return not self.get_log
+        pass
 
     def set_reason(self, reason, arg):
         """sets state and reason for not being up-to-date
         :return boolean: processing should be interrupted
         """
-        self.status = 'run'
-        if self.get_log:
-            self.reasons[reason] = arg
-        return not self.get_log
+        pass
 
     def get_error_message(self):
         '''return str with error message'''
-        return self.error_reason
+        pass
 
 
 
@@ -513,9 +373,7 @@ class Dependency:
 
     def close(self):
         """Write DB in file"""
-        if not self._closed:
-            self.backend.dump()
-            self._closed = True
+        pass
 
 
     ####### task specific
@@ -525,35 +383,14 @@ class Dependency:
 
         :param str result_hash: explicitly set result_hash
         """
-        # save task values
-        self._set(task.name, "_values_:", task.values)
-
-        # save task result md5
-        if result_hash is not None:
-            self._set(task.name, "result:", result_hash)
-        elif task.result:
-            if isinstance(task.result, dict):
-                self._set(task.name, "result:", task.result)
-            else:
-                self._set(task.name, "result:", get_md5(task.result))
-
-        # file-dep
-        self._set(task.name, 'checker:', self.checker.__class__.__name__)
-        for dep in task.file_dep:
-            state = self.checker.get_state(dep, self._get(task.name, dep))
-            if state is not None:
-                self._set(task.name, dep, state)
-
-        # save list of file_deps
-        self._set(task.name, 'deps:', tuple(task.file_dep))
+        pass
 
     def get_values(self, task_name):
         """get all saved values from a task
 
         :return dict:
         """
-        values = self._get(task_name, '_values_:')
-        return values or {}
+        pass
 
     def get_value(self, task_id, key_name):
         """get saved value from task
@@ -561,33 +398,26 @@ class Dependency:
         :param str task_id:
         :param str key_name: key result dict of the value
         """
-        if not self._in(task_id):
-            # FIXME do not use generic exception
-            raise Exception("taskid '%s' has no computed value!" % task_id)
-        values = self.get_values(task_id)
-        if key_name not in values:
-            msg = "Invalid arg name. Task '%s' has no value for '%s'."
-            raise Exception(msg % (task_id, key_name))
-        return values[key_name]
+        pass
 
     def get_result(self, task_name):
         """get the result saved from a task
 
         :return (dict or md5sum):
         """
-        return self._get(task_name, 'result:')
+        pass
 
     def remove_success(self, task):
         """remove saved info from task"""
-        self.remove(task.name)
+        pass
 
     def ignore(self, task):
         """mark task to be ignored"""
-        self._set(task.name, 'ignore:', '1')
+        pass
 
     def status_is_ignore(self, task):
         """check if task is marked to be ignored"""
-        return self._get(task.name, "ignore:")
+        pass
 
     def get_status(self, task, tasks_dict, get_log=False):
         """Check if task is up to date. set task.dep_changed
@@ -607,107 +437,7 @@ class Dependency:
         will contain all file-dependencies regardless they are up-to-date
         or not.
         """
-        result = DependencyStatus(get_log)
-        task.dep_changed = []
-
-        # check uptodate bool/callables
-        uptodate_result_list = []
-        for utd, utd_args, utd_kwargs in task.uptodate:
-            # if parameter is a callable
-            if hasattr(utd, '__call__'):
-                # FIXME control verbosity, check error messages
-                # 1) setup object with global info all tasks
-                if isinstance(utd, UptodateCalculator):
-                    utd.setup(self, tasks_dict)
-                # 2) add magic positional args for `task` and `values`
-                # if present.
-                spec_args = list(inspect.signature(utd).parameters.keys())
-                magic_args = []
-                for i, name in enumerate(spec_args):
-                    if i == 0 and name == 'task':
-                        magic_args.append(task)
-                    elif i == 1 and name == 'values':
-                        magic_args.append(self.get_values(task.name))
-                args = magic_args + utd_args
-                # 3) call it and get result
-                uptodate_result = utd(*args, **utd_kwargs)
-            elif isinstance(utd, str):
-                uptodate_result = subprocess.call(
-                    utd, shell=True,
-                    stderr=subprocess.DEVNULL,
-                    stdout=subprocess.DEVNULL) == 0
-            # parameter is a value
-            else:
-                uptodate_result = utd
-
-            # None means uptodate was not really calculated and should be
-            # just ignored
-            if uptodate_result is None:
-                continue
-            uptodate_result_list.append(uptodate_result)
-            if not uptodate_result:
-                result.add_reason('uptodate_false', (utd, utd_args, utd_kwargs))
-
-        # any uptodate check is false
-        if not get_log and result.status == 'run':
-            return result
-
-        # no dependencies means it is never up to date.
-        if not (task.file_dep or uptodate_result_list):
-            if result.set_reason('has_no_dependencies', True):
-                return result
-
-
-        # if target file is not there, task is not up to date
-        for targ in task.targets:
-            if not self.checker.exists(targ):
-                task.dep_changed = list(task.file_dep)
-                if result.add_reason('missing_target', targ):
-                    return result
-
-        # check for modified file_dep checker
-        previous = self._get(task.name, 'checker:')
-        checker_name = self.checker.__class__.__name__
-        if previous and previous != checker_name:
-            task.dep_changed = list(task.file_dep)
-            # remove all saved values otherwise they might be re-used by
-            # some optimization on MD5Checker.get_state()
-            self.remove(task.name)
-            if result.set_reason('checker_changed', (previous, checker_name)):
-                return result
-
-        # check for modified file_dep
-        previous = self._get(task.name, 'deps:')
-        previous_set = set(previous) if previous else None
-        if previous_set and previous_set != task.file_dep:
-            if get_log:
-                added_files = sorted(list(task.file_dep - previous_set))
-                removed_files = sorted(list(previous_set - task.file_dep))
-                result.set_reason('added_file_dep', added_files)
-                result.set_reason('removed_file_dep', removed_files)
-            result.status = 'run'
-
-        # list of file_dep that changed
-        check_modified = self.checker.check_modified
-        changed = []
-        for dep in task.file_dep:
-            state = self._get(task.name, dep)
-            try:
-                file_stat = self.checker.info(dep)
-            except self.checker.CheckerError:
-                error_msg = "Dependent file '{}' does not exist.".format(dep)
-                result.error_reason = error_msg.format(dep)
-                if result.add_reason('missing_file_dep', dep, 'error'):
-                    return result
-            else:
-                if state is None or check_modified(dep, file_stat, state):
-                    changed.append(dep)
-        task.dep_changed = changed
-
-        if len(changed) > 0:
-            result.set_reason('changed_file_dep', changed)
-
-        return result
+        pass
 
 
 
@@ -722,8 +452,7 @@ class UptodateCalculator:
 
     def setup(self, dep_manager, tasks_dict):
         """@param"""
-        self.get_val = dep_manager._get
-        self.tasks_dict = tasks_dict
+        pass
 
 
 if __name__ == '__main__':

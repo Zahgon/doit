@@ -26,7 +26,7 @@ class ConsoleReporter:
         self.outstream = outstream
 
     def write(self, text):
-        self.outstream.write(text)
+        pass
 
     def initialize(self, tasks, selected_tasks):
         """called just after tasks have been loaded before execution starts"""
@@ -39,17 +39,11 @@ class ConsoleReporter:
 
     def execute_task(self, task):
         """called when execution starts"""
-        # ignore tasks that do not define actions
-        # ignore private/hidden tasks (tasks that start with an underscore)
-        if task.actions and (task.name[0] != '_'):
-            self.write('.  %s\n' % task.title())
+        pass
 
     def add_failure(self, task, fail: BaseFail):
         """called when execution finishes with a failure"""
-        result = {'task': task, 'exception': fail}
-        if fail.report:
-            self.failures.append(result)
-            self._write_failure(result)
+        pass
 
     def add_success(self, task):
         """called when execution finishes successfully"""
@@ -57,21 +51,19 @@ class ConsoleReporter:
 
     def skip_uptodate(self, task):
         """skipped up-to-date task"""
-        if task.name[0] != '_':
-            self.write("-- %s\n" % task.title())
+        pass
 
     def skip_ignore(self, task):
         """skipped ignored task"""
-        self.write("!! %s\n" % task.title())
+        pass
 
     def cleanup_error(self, exception):
         """error during cleanup"""
-        sys.stderr.write(exception.get_msg())
+        pass
 
     def runtime_error(self, msg):
         """error from doit (not from a task execution)"""
-        # saved so they are displayed after task failures messages
-        self.runtime_errors.append(msg)
+        pass
 
     def teardown_task(self, task):
         """called when starts the execution of teardown action"""
@@ -79,39 +71,11 @@ class ConsoleReporter:
 
 
     def _write_failure(self, result, write_exception=True):
-        msg = '%s - taskid:%s\n' % (result['exception'].get_name(),
-                                    result['task'].name)
-        self.write(msg)
-        if write_exception:
-            self.write(result['exception'].get_msg())
-            self.write("\n")
+        pass
 
     def complete_run(self):
         """called when finished running all tasks"""
-        # if test fails print output from failed task
-        for result in self.failures:
-            task = result['task']
-            # makes no sense to print output if task was not executed
-            if not task.executed:
-                continue
-            show_err = task.verbosity < 1 or self.failure_verbosity > 0
-            show_out = task.verbosity < 2 or self.failure_verbosity == 2
-            if show_err or show_out:
-                self.write("#" * 40 + "\n")
-            if show_err:
-                self._write_failure(result,
-                                    write_exception=self.failure_verbosity)
-                err = "".join([a.err for a in task.actions if a.err])
-                self.write("{} <stderr>:\n{}\n".format(task.name, err))
-            if show_out:
-                out = "".join([a.out for a in task.actions if a.out])
-                self.write("{} <stdout>:\n{}\n".format(task.name, out))
-
-        if self.runtime_errors:
-            self.write("#" * 40 + "\n")
-            self.write("Execution aborted.\n")
-            self.write("\n".join(self.runtime_errors))
-            self.write("\n")
+        pass
 
 
 class ExecutedOnlyReporter(ConsoleReporter):
@@ -144,19 +108,14 @@ class ZeroReporter(ConsoleReporter):
         = _just_pass
 
     def runtime_error(self, msg):
-        sys.stderr.write(msg)
+        pass
 
 
 class ErrorOnlyReporter(ZeroReporter):
     desc = """Report only errors internal or TaskError and TaskFailure."""
 
     def add_failure(self, task, fail_info: BaseFail):
-        if not fail_info.report:
-            return
-        exception_name = fail_info.get_name()
-        self.write(f'taskid:{task.name} - {exception_name}\n')
-        self.write(fail_info.get_msg())
-        self.write("\n")
+        pass
 
 
 class TaskResult:
@@ -175,31 +134,15 @@ class TaskResult:
 
     def start(self):
         """called when task starts its execution"""
-        self._started_on = time.time()
+        pass
 
     def set_result(self, result, error=None):
         """called when task finishes its execution"""
-        self._finished_on = time.time()
-        self.result = result
-        line_sep = "\n<------------------------------------------------>\n"
-        self.out = line_sep.join([a.out for a in self.task.actions if a.out])
-        self.err = line_sep.join([a.err for a in self.task.actions if a.err])
-        self.error = error
+        pass
 
     def to_dict(self):
         """convert result data to dictionary"""
-        if self._started_on is not None:
-            started = datetime.datetime.fromtimestamp(
-                self._started_on, datetime.timezone.utc)
-            self.started = str(started.strftime('%Y-%m-%d %H:%M:%S.%f'))
-            self.elapsed = self._finished_on - self._started_on
-        return {'name': self.task.name,
-                'result': self.result,
-                'out': self.out,
-                'err': self.err,
-                'error': self.error,
-                'started': self.started,
-                'elapsed': self.elapsed}
+        pass
 
 
 class JsonReporter:
@@ -236,35 +179,35 @@ class JsonReporter:
 
     def get_status(self, task):
         """called when task is selected (check if up-to-date)"""
-        self.t_results[task.name] = TaskResult(task)
+        pass
 
     def execute_task(self, task):
         """called when execution starts"""
-        self.t_results[task.name].start()
+        pass
 
     def add_failure(self, task, exception):
         """called when execution finishes with a failure"""
-        self.t_results[task.name].set_result('fail', exception.get_msg())
+        pass
 
     def add_success(self, task):
         """called when execution finishes successfully"""
-        self.t_results[task.name].set_result('success')
+        pass
 
     def skip_uptodate(self, task):
         """skipped up-to-date task"""
-        self.t_results[task.name].set_result('up-to-date')
+        pass
 
     def skip_ignore(self, task):
         """skipped ignored task"""
-        self.t_results[task.name].set_result('ignore')
+        pass
 
     def cleanup_error(self, exception):
         """error during cleanup"""
-        self.errors.append(exception.get_msg())
+        pass
 
     def runtime_error(self, msg):
         """error from doit (not from a task execution)"""
-        self.errors.append(msg)
+        pass
 
     def teardown_task(self, task):
         """called when starts the execution of teardown action"""
@@ -272,21 +215,4 @@ class JsonReporter:
 
     def complete_run(self):
         """called when finished running all tasks"""
-        # restore stdout
-        log_out = sys.stdout.getvalue()
-        sys.stdout = self._old_out
-        log_err = sys.stderr.getvalue()
-        sys.stderr = self._old_err
-
-        # add errors together with stderr output
-        if self.errors:
-            log_err += "\n".join(self.errors)
-
-        task_result_list = [
-            tr.to_dict() for tr in self.t_results.values()]
-        json_data = {'tasks': task_result_list,
-                     'out': log_out,
-                     'err': log_err}
-        # indent not available on simplejson 1.3 (debian etch)
-        # json.dump(json_data, sys.stdout, indent=4)
-        json.dump(json_data, self.outstream)
+        pass

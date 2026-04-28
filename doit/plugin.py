@@ -3,7 +3,7 @@ from importlib.metadata import entry_points
 
 
 def entry_points_impl():
-    return entry_points
+    pass
 
 
 class PluginEntry:
@@ -36,24 +36,11 @@ class PluginEntry:
 
     def get(self):
         """return obj, get from cache or load"""
-        if self.obj is self.NOT_LOADED:
-            self.obj = self.load()
-        return self.obj
+        pass
 
     def load(self):
         """load/import reference to obj from named module/obj"""
-        module_name, obj_name = self.location.split(':')
-        try:
-            module = importlib.import_module(module_name)
-        except ImportError:
-            raise Exception('Plugin {} module `{}` not found.'.format(
-                self.category, module_name))
-        try:
-            obj = getattr(module, obj_name)
-        except AttributeError:
-            raise Exception('Plugin {}:{} module `{}` has no {}.'.format(
-                self.category, self.name, module_name, obj_name))
-        return obj
+        pass
 
 
 class PluginDict(dict):
@@ -77,41 +64,24 @@ class PluginDict(dict):
 
         Plugins from entry-point have higher priority
         """
-        self.update(self._from_ini(cfg_data, category))
-        self.update(self._from_entry_points(category))
+        pass
 
     def _from_ini(self, cfg_data, category):
         """plugins from INI file
 
         INI `section` names map exactly to plugin `category`.
         """
-        result = {}
-        if category in cfg_data:
-            for name, location in cfg_data[category].items():
-                result[name] = PluginEntry(category, name, location)
-        return result
+        pass
 
     def _from_entry_points(self, category):
         """get all plugins from setuptools entry_points"""
-        result = {}
-        group = f"{self.entry_point_prefix}.{category}"
-        entry_points = entry_points_impl()
-        for point in entry_points(group=group):
-            name = point.name
-            location = "{}:{}".format(point.module, point.attr)
-            result[name] = PluginEntry(category, name, location)
-        return result
+        pass
 
 
     def get_plugin(self, key):
         """load and return a single plugin"""
-        val = self[key]
-        if isinstance(val, PluginEntry):
-            val.name = key  # overwrite obj name attribute
-            return val.get()
-        else:
-            return val
+        pass
 
     def to_dict(self):
         """return a standard dict with all plugins values loaded (no PluginEntry)"""
-        return {k: self.get_plugin(k) for k in self.keys()}
+        pass

@@ -83,86 +83,20 @@ class List(DoitCmdBase):
 
     def _print_task(self, template, task, status, list_deps, tasks):
         """print a single task"""
-        line_data = {'name': task.name, 'doc': task.doc}
-        # FIXME group task status is never up-to-date
-        if status:
-            # FIXME: 'ignore' handling is ugly
-            if self.dep_manager.status_is_ignore(task):
-                task_status = 'ignore'
-            else:
-                task_status = self.dep_manager.get_status(task, tasks).status
-            line_data['status'] = self.STATUS_MAP[task_status]
-
-        self.outstream.write(template.format(**line_data))
-
-        # print dependencies
-        if list_deps:
-            for dep in task.file_dep:
-                self.outstream.write(" -  %s\n" % dep)
-            self.outstream.write("\n")
+        pass
 
     @staticmethod
     def _list_filtered(tasks, filter_tasks, include_subtasks):
         """return list of task based on selected 'filter_tasks' """
-        check_tasks_exist(tasks, filter_tasks)
-
-        # get task by name
-        print_list = []
-        for name in filter_tasks:
-            task = tasks[name]
-            print_list.append(task)
-            if include_subtasks:
-                print_list.extend(subtasks_iter(tasks, task))
-        return print_list
+        pass
 
 
     def _list_all(self, include_subtasks):
         """list of tasks"""
-        print_list = []
-        for task in self.task_list:
-            if (not include_subtasks) and task.subtask_of:
-                continue
-            print_list.append(task)
-        return print_list
+        pass
 
 
     def _execute(self, subtasks=False, quiet=True, status=False, private=False,
                  list_deps=False, template=None, sort='name', pos_args=None):
         """List task generators"""
-        filter_tasks = pos_args
-        # dict of all tasks
-        tasks = dict([(t.name, t) for t in self.task_list])
-
-        if filter_tasks:
-            # list only tasks passed on command line
-            print_list = self._list_filtered(tasks, filter_tasks, subtasks)
-        else:
-            print_list = self._list_all(subtasks)
-
-        # exclude private tasks
-        if not private:
-            print_list = [t for t in print_list if not t.name.startswith('_')]
-
-        # set template
-        if template is None:
-            max_name_len = 0
-            if print_list:
-                max_name_len = max(len(t.name) for t in print_list)
-
-            template = '{name:<' + str(max_name_len + 3) + '}'
-            if not quiet:
-                template += '{doc}'
-            if status:
-                template = '{status} ' + template
-        template += '\n'
-
-        # sort list of tasks
-        if sort == 'name':
-            print_list = sorted(print_list)
-        elif sort == 'definition':
-            pass  # task list is already sorted in order of definition
-
-        # print list of tasks
-        for task in print_list:
-            self._print_task(template, task, status, list_deps, tasks)
-        return 0
+        pass

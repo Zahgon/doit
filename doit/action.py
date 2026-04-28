@@ -18,9 +18,7 @@ def normalize_callable(ref):
     """return a list with (callable, *args, **kwargs)
     ref can be a simple callable or a tuple
     """
-    if isinstance(ref, tuple):
-        return list(ref)
-    return [ref, (), {}]
+    pass
 
 
 # Actions
@@ -40,61 +38,7 @@ class BaseAction:
         - have not been passed (as a regular arg or as keyword arg)
         - are available internally through the task object
         """
-        # Return just what was passed in task generator
-        # dictionary if the task isn't available
-        if not task:
-            return kwargs
-
-        func_sig = inspect.signature(func)
-        sig_params = func_sig.parameters.values()
-        func_has_kwargs = any(p.kind == p.VAR_KEYWORD for p in sig_params)
-
-        # use task meta information as extra_args
-        meta_args = {
-            'task': lambda: task,
-            'targets': lambda: list(task.targets),
-            'dependencies': lambda: list(task.file_dep),
-            'changed': lambda: list(task.dep_changed),
-        }
-
-        # start with dict passed together on action definition
-        kwargs = kwargs.copy()
-        bound_args = func_sig.bind_partial(*args)
-
-        # add meta_args
-        for key in meta_args.keys():
-            # check key is a positional parameter
-            if key in func_sig.parameters:
-                sig_param = func_sig.parameters[key]
-
-                # it is forbidden to use default values for this arguments
-                # because the user might be unaware of this magic.
-                if (sig_param.default != sig_param.empty):
-                    msg = (f"Task {task.name}, action {func.__name__}():"
-                           f"The argument '{key}' is not allowed to have "
-                           "a default value (reserved by doit)")
-                    raise InvalidTask(msg)
-
-                # if value not taken from position parameter
-                if key not in bound_args.arguments:
-                    kwargs[key] = meta_args[key]()
-
-        # add tasks parameter options
-        opt_args = dict(task.options)
-        if task.pos_arg is not None:
-            opt_args[task.pos_arg] = task.pos_arg_val
-
-        for key in opt_args.keys():
-            # check key is a positional parameter
-            if key in func_sig.parameters:
-                # if value not taken from position parameter
-                if key not in bound_args.arguments:
-                    kwargs[key] = opt_args[key]
-
-            # if function has **kwargs include extra_arg on it
-            elif func_has_kwargs and key not in kwargs:
-                kwargs[key] = opt_args[key]
-        return kwargs
+        pass
 
 
 
@@ -147,13 +91,7 @@ class CmdAction(BaseAction):
 
     @property
     def action(self):
-        if isinstance(self._action, (str, list)):
-            return self._action
-        else:
-            # action can be a callable that returns a string command
-            ref, args, kw = normalize_callable(self._action)
-            kwargs = self._prepare_kwargs(self.task, ref, args, kw)
-            return ref(*args, **kwargs)
+        pass
 
 
     def _print_process_output(self, process, input_, capture, realtime):
@@ -161,25 +99,7 @@ class CmdAction(BaseAction):
         Writes 'input_' content to 'capture' (string)
         and 'realtime' stream
         """
-        if self.buffering:
-            read = lambda: input_.read(self.buffering)
-        else:
-            # line buffered
-            read = lambda: input_.readline()
-        while True:
-            try:
-                line = read().decode(self.encoding, self.decode_error)
-            except Exception:
-                # happens when fails to decoded input
-                process.terminate()
-                input_.read()
-                raise
-            if not line:
-                break
-            capture.write(line)
-            if realtime:
-                realtime.write(line)
-                realtime.flush()  # required if on byte buffering mode
+        pass
 
 
     def execute(self, out=None, err=None):
@@ -197,77 +117,7 @@ class CmdAction(BaseAction):
             - TaskFailed: If subprocess return code isn't zero (and
         not greater than 125)
         """
-        try:
-            action = self.expand_action()
-        except Exception as exc:
-            return TaskError(
-                "CmdAction Error creating command string", exc)
-
-        # set environ to change output buffering
-        subprocess_pkwargs = self.pkwargs.copy()
-        env = None
-        if 'env' in subprocess_pkwargs:
-            env = subprocess_pkwargs['env']
-            del subprocess_pkwargs['env']
-        if self.buffering:
-            if not env:
-                env = os.environ.copy()
-            env['PYTHONUNBUFFERED'] = '1'
-
-        capture_io = self.task.io.capture if self.task else True
-        if capture_io:
-            p_out = p_err = subprocess.PIPE
-        else:
-            if capture_io is False:
-                p_out = out
-                p_err = err
-            else:  # None
-                p_out = p_err = open(os.devnull, "w")
-
-        # spawn task process
-        process = subprocess.Popen(
-            action,
-            shell=self.shell,
-            # bufsize=2, # ??? no effect use PYTHONUNBUFFERED instead
-            stdout=p_out,
-            stderr=p_err,
-            env=env,
-            **subprocess_pkwargs)
-
-        if capture_io:
-            output = StringIO()
-            errput = StringIO()
-            t_out = Thread(target=self._print_process_output,
-                           args=(process, process.stdout, output, out))
-            t_err = Thread(target=self._print_process_output,
-                           args=(process, process.stderr, errput, err))
-            t_out.start()
-            t_err.start()
-            t_out.join()
-            t_err.join()
-
-            self.out = output.getvalue()
-            self.err = errput.getvalue()
-            self.result = self.out + self.err
-
-        # make sure process really terminated
-        process.wait()
-
-        # task error - based on:
-        # http://www.gnu.org/software/bash/manual/bashref.html#Exit-Status
-        # it doesnt make so much difference to return as Error or Failed anyway
-        if process.returncode > 125:
-            return TaskError("Command error: '%s' returned %s" %
-                             (action, process.returncode))
-
-        # task failure
-        if process.returncode != 0:
-            return TaskFailed("Command failed: '%s' returned %s" %
-                              (action, process.returncode))
-
-        # save stdout in values
-        if self.save_out:
-            self.values[self.save_out] = self.out
+        pass
 
 
     def expand_action(self):
@@ -276,52 +126,7 @@ class CmdAction(BaseAction):
         @returns: string -> expanded string if action is a string
                   list - string -> expanded list of command elements
         """
-        if not self.task:
-            return self.action
-
-        # cant expand keywords if action is a list of strings
-        if isinstance(self.action, list):
-            action = []
-            for element in self.action:
-                if isinstance(element, str):
-                    action.append(element)
-                elif isinstance(element, PurePath):
-                    action.append(str(element))
-                else:
-                    msg = ("%s. CmdAction element must be a str "
-                           "or Path from pathlib. Got '%r' (%s)")
-                    raise InvalidTask(
-                        msg % (self.task.name, element, type(element)))
-            return action
-
-        subs_dict = {
-            'targets': " ".join(self.task.targets),
-            'dependencies': " ".join(self.task.file_dep),
-        }
-
-        # dep_changed is set on get_status()
-        # Some commands (like `clean` also uses expand_args but do not
-        # uses get_status, so `changed` is not available.
-        if self.task.dep_changed is not None:
-            subs_dict['changed'] = " ".join(self.task.dep_changed)
-
-        # task option parameters
-        subs_dict.update(self.task.options)
-        # convert positional parameters from list space-separated string
-        if self.task.pos_arg:
-            if self.task.pos_arg_val:
-                pos_val = ' '.join(self.task.pos_arg_val)
-            else:
-                pos_val = ''
-            subs_dict[self.task.pos_arg] = pos_val
-
-        if self.STRING_FORMAT == 'old':
-            return self.action % subs_dict
-        elif self.STRING_FORMAT == 'new':
-            return self.action.format(**subs_dict)
-        else:
-            assert self.STRING_FORMAT == 'both'
-            return self.action.format(**subs_dict) % subs_dict
+        pass
 
     def __str__(self):
         return "Cmd: %s" % self._action
@@ -349,29 +154,21 @@ class Writer:
         """adds a stream to the list of writers
         @param is: (bool) if specified overwrites real isatty from stream
         """
-        self.writers.append(stream)
-        if is_original:
-            self.orig_stream = stream
+        pass
 
     def write(self, text):
         """write 'text' to all streams"""
-        for stream in self.writers:
-            stream.write(text)
+        pass
 
     def flush(self):
         """flush all streams"""
-        for stream in self.writers:
-            stream.flush()
+        pass
 
     def isatty(self):
-        if self.orig_stream:
-            return self.orig_stream.isatty()
-        return False
+        pass
 
     def fileno(self):
-        if self.orig_stream:
-            return self.orig_stream.fileno()
-        raise io.UnsupportedOperation()
+        pass
 
 
 class PythonAction(BaseAction):
@@ -423,8 +220,7 @@ class PythonAction(BaseAction):
 
 
     def _prepare_kwargs(self):
-        return BaseAction._prepare_kwargs(self.task, self.py_callable,
-                                          self.args, self.kwargs)
+        pass
 
     def execute(self, out=None, err=None):
         """Execute command action
@@ -437,80 +233,7 @@ class PythonAction(BaseAction):
 
         @return failure: see CmdAction.execute
         """
-        capture_io = self.task.io.capture if self.task else True
-
-        if capture_io:
-            # set std stream
-            old_stdout = sys.stdout
-            output = StringIO()
-            out_writer = Writer()
-            # capture output but preserve isatty() from original stream
-            out_writer.add_writer(output)
-            if out:
-                out_writer.add_writer(out, is_original=True)
-            sys.stdout = out_writer
-
-            old_stderr = sys.stderr
-            errput = StringIO()
-            err_writer = Writer()
-            err_writer.add_writer(errput)
-            if err:
-                err_writer.add_writer(err, is_original=True)
-            sys.stderr = err_writer
-        else:
-            if out:
-                old_stdout = sys.stdout
-                sys.stdout = out
-            if err:
-                old_stderr = sys.stderr
-                sys.stderr = err
-
-
-        kwargs = self._prepare_kwargs()
-
-        # execute action / callable
-        try:
-            returned_value = self.py_callable(*self.args, **kwargs)
-        except Exception as exception:
-            if self.pm_pdb:  # pragma: no cover
-                # start post-mortem debugger
-                deb = pdb.Pdb(stdin=sys.__stdin__, stdout=sys.__stdout__)
-                deb.reset()
-                deb.interaction(None, sys.exc_info()[2])
-            return TaskError("PythonAction Error", exception)
-        finally:
-            # restore std streams /log captured streams
-            if capture_io:
-                sys.stdout = old_stdout
-                sys.stderr = old_stderr
-                self.out = output.getvalue()
-                self.err = errput.getvalue()
-            else:
-                if out:
-                    sys.stdout = old_stdout
-                if err:
-                    sys.stderr = old_stderr
-
-        # if callable returns false. Task failed
-        if returned_value is False:
-            return TaskFailed("Python Task failed: '%s' returned %s" %
-                              (self.py_callable, returned_value))
-        elif returned_value is True or returned_value is None:
-            pass
-        elif isinstance(returned_value, str):
-            self.result = returned_value
-        elif isinstance(returned_value, dict):
-            self.values = returned_value
-            self.result = returned_value
-        elif isinstance(returned_value, (TaskFailed, TaskError)):
-            return returned_value
-        else:
-            return TaskError("Python Task error: '%s'. It must return:\n"
-                             "False for failed task.\n"
-                             "True, None, string or dict for successful task\n"
-                             "returned %s (%s)" %
-                             (self.py_callable, returned_value,
-                              type(returned_value)))
+        pass
 
     def __str__(self):
         # get object description excluding runtime memory address
@@ -530,27 +253,4 @@ def create_action(action, task_ref, param_name):
     @param param_name: str, name of task param. i.e actions, teardown, clean
     @raise InvalidTask: If action parameter type isn't valid
     """
-    if isinstance(action, BaseAction):
-        action.task = task_ref
-        return action
-
-    if isinstance(action, str):
-        return CmdAction(action, task_ref, shell=True)
-
-    if isinstance(action, list):
-        return CmdAction(action, task_ref, shell=False)
-
-    if isinstance(action, tuple):
-        if len(action) > 3:
-            msg = "Task '{}': invalid '{}' tuple length. got: {!r} {}".format(
-                task_ref.name, param_name, action, type(action))
-            raise InvalidTask(msg)
-        py_callable, args, kwargs = (list(action) + [None] * (3 - len(action)))
-        return PythonAction(py_callable, args, kwargs, task_ref)
-
-    if hasattr(action, '__call__'):
-        return PythonAction(action, task=task_ref)
-
-    msg = "Task '{}': invalid '{}' type. got: {!r} {}".format(
-        task_ref.name, param_name, action, type(action))
-    raise InvalidTask(msg)
+    pass

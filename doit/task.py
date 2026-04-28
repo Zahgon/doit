@@ -16,12 +16,7 @@ from .dependency import UptodateCalculator
 
 def first_line(doc):
     """extract first non-blank line from text, to extract docstring title"""
-    if doc is not None:
-        for line in doc.splitlines():
-            striped = line.strip()
-            if striped:
-                return striped
-    return ''
+    pass
 
 
 class DelayedLoader:
@@ -73,12 +68,7 @@ class Stream():
 
     def effective_verbosity(self, task_verbosity):
         """return effective verbosity used on task"""
-        if self.force_global:
-            return self.verbosity
-        elif task_verbosity is not None:
-            return task_verbosity
-        else:
-            return self.verbosity
+        pass
 
     @staticmethod
     def _get_out_err(verbosity):
@@ -88,12 +78,7 @@ class Stream():
 
         :param verbosity: (int)
         """
-        if verbosity == 0:
-            return (None, None)
-        elif verbosity == 1:
-            return (None, sys.stderr)
-        else:
-            return (sys.stdout, sys.stderr)
+        pass
 
 
 class IOConfig:
@@ -263,98 +248,37 @@ class Task:
 
     def _init_deps(self, file_dep, task_dep, calc_dep):
         """init for dependency related attributes"""
-        self.dep_changed = None
-
-        # file_dep
-        self.file_dep = set()
-        self._expand_file_dep(file_dep)
-
-        # task_dep
-        self.task_dep = []
-        self.wild_dep = []
-        if task_dep:
-            self._expand_task_dep(task_dep)
-
-        # calc_dep
-        self.calc_dep = set()
-        if calc_dep:
-            self._expand_calc_dep(calc_dep)
+        pass
 
 
     def _init_targets(self, items):
         """convert valid targets to `str`"""
-        targets = []
-        for target in items:
-            if isinstance(target, str):
-                targets.append(target)
-            elif isinstance(target, PurePath):
-                targets.append(str(target))
-            else:
-                msg = ("%s. target must be a str or Path from pathlib. Got '%r' (%s)")
-                raise InvalidTask(msg % (self.name, target, type(target)))
-        return targets
+        pass
 
 
     def _init_uptodate(self, items):
         """wrap uptodate callables"""
-        uptodate = []
-        for item in items:
-            # configure task
-            if hasattr(item, 'configure_task'):
-                item.configure_task(self)
-
-            # check/append uptodate value to task
-            if isinstance(item, bool) or item is None:
-                uptodate.append((item, None, None))
-            elif hasattr(item, '__call__'):
-                uptodate.append((item, [], {}))
-            elif isinstance(item, tuple):
-                call = item[0]
-                args = list(item[1]) if len(item) > 1 else []
-                kwargs = item[2] if len(item) > 2 else {}
-                uptodate.append((call, args, kwargs))
-            elif isinstance(item, str):
-                uptodate.append((item, [], {}))
-            else:
-                msg = ("%s. task invalid 'uptodate' item '%r'. "
-                       "Must be bool, None, str, callable or tuple "
-                       "(callable, args, kwargs).")
-                raise InvalidTask(msg % (self.name, item))
-        return uptodate
+        pass
 
 
     def _expand_file_dep(self, file_dep):
         """put input into file_dep"""
-        for dep in file_dep:
-            if isinstance(dep, str):
-                self.file_dep.add(dep)
-            elif isinstance(dep, PurePath):
-                self.file_dep.add(str(dep))
-            else:
-                msg = ("%s. file_dep must be a str or Path from pathlib. "
-                       "Got '%r' (%s)")
-                raise InvalidTask(msg % (self.name, dep, type(dep)))
+        pass
 
 
     def _expand_task_dep(self, task_dep):
         """convert task_dep input into actaul task_dep and wild_dep"""
-        for dep in task_dep:
-            if "*" in dep:
-                self.wild_dep.append(dep)
-            else:
-                self.task_dep.append(dep)
+        pass
 
 
     def _expand_calc_dep(self, calc_dep):
         """calc_dep input"""
-        for dep in calc_dep:
-            if dep not in self.calc_dep:
-                self.calc_dep.add(dep)
+        pass
 
 
     def _extend_uptodate(self, uptodate):
         """add/extend uptodate values"""
-        self.uptodate.extend(self._init_uptodate(uptodate))
+        pass
 
 
     # FIXME should support setup also
@@ -366,10 +290,7 @@ class Task:
     }
     def update_deps(self, deps):
         """expand all kinds of dep input"""
-        for dep, dep_values in deps.items():
-            if dep not in self._expand_map:
-                continue
-            self._expand_map[dep](self, dep_values)
+        pass
 
 
     def init_options(self, args=None):
@@ -380,47 +301,17 @@ class Task:
 
         Return value: unparsed command line task arguments or None.
         """
-        if self.options is None:
-            self.options = {}
-            all_opts = list(self.params) + self.creator_params
-            taskcmd = TaskParse([CmdOption(opt) for opt in all_opts])
-            if self.cfg_values is not None:
-                taskcmd.overwrite_defaults(self.cfg_values)
-
-            if args is None or len(args) == 0:
-                # ignore positional parameters
-                self.options.update(taskcmd.parse('')[0])
-            elif len(args) > 0:
-                parsed_options, args = taskcmd.parse(args)
-                self.options.update(parsed_options)
-
-            return args
+        pass
 
     def _init_getargs(self):
         """task getargs attribute define implicit task dependencies"""
-        check_result = set()
-
-        for arg_name, desc in self.getargs.items():
-
-            # tuple (task_id, key_name)
-            parts = desc
-            if isinstance(parts, str) or len(parts) != 2:
-                raise InvalidTask(
-                    f"Taskid '{self.name}' - Invalid format for getargs of '{arg_name}'."
-                    "Should be tuple with 2 elements"
-                    f" ('<taskid>', '<key-name>') got '{desc}'")
-
-            if parts[0] not in self.setup_tasks:
-                check_result.add(parts[0])
-
-        return [result_dep(t, setup_dep=True) for t in check_result]
+        pass
 
 
     @staticmethod
     def _init_doc(doc):
         """process task "doc" attribute"""
-        # store just first non-empty line as documentation string
-        return first_line(doc)
+        pass
 
     @staticmethod
     def check_attr(task, attr, value, valid):
@@ -432,60 +323,34 @@ class Task:
         @param valid (list): of valid types/value accepted
         @raises InvalidTask if invalid input
         """
-        if isinstance(value, valid[0]):
-            return
-        if value in valid[1]:
-            return
-
-        # input value didnt match any valid type/value, raise exception
-        msg = "Task '%s' attribute '%s' must be " % (task, attr)
-        accept = ", ".join([getattr(v, '__name__', str(v)) for v in
-                            (valid[0] + valid[1])])
-        msg += "{%s} got:%r %s" % (accept, value, type(value))
-        raise InvalidTask(msg)
+        pass
 
 
     @property
     def actions(self):
         """lazy creation of action instances"""
-        if self._action_instances is None:
-            self._action_instances = [
-                create_action(a, self, 'actions') for a in self._actions]
-        return self._action_instances
+        pass
 
 
     def save_extra_values(self):
         """run value_savers updating self.values"""
-        for value_saver in self.value_savers:
-            self.values.update(value_saver())
+        pass
 
     def overwrite_verbosity(self, stream):
-        self.verbosity = stream.effective_verbosity(self.verbosity)
+        pass
 
     def execute(self, stream):
         """Executes the task.
         @return failure: see CmdAction.execute
         """
-        self.executed = True
-        self.init_options()
-        task_stdout, task_stderr = stream._get_out_err(self.verbosity)
-        for action in self.actions:
-            action_return = action.execute(task_stdout, task_stderr)
-            if isinstance(action_return, BaseFail):
-                return action_return
-            self.result = action.result
-            self.values.update(action.values)
+        pass
 
 
     def execute_teardown(self, stream):
         """Executes task's teardown
         @return failure: see CmdAction.execute
         """
-        task_stdout, task_stderr = stream._get_out_err(self.verbosity)
-        for action in self.teardown:
-            action_return = action.execute(task_stdout, task_stderr)
-            if isinstance(action_return, BaseFail):
-                return action_return
+        pass
 
 
     def clean(self, outstream, dryrun):
@@ -494,37 +359,14 @@ class Task:
         @ivar dryrun (bool): if True clean tasks are not executed
                              (just print out what would be executed)
         """
-        self.init_options()
-        # if clean is True remove all targets
-        if self._remove_targets is True:
-            clean_targets(self, dryrun)
-        else:
-            # clean contains a list of actions...
-            for action in self.clean_actions:
-                msg = "%s - executing '%s'\n"
-                outstream.write(msg % (self.name, action))
-
-                # add extra arguments used by clean actions
-                execute_on_dryrun = False
-                if isinstance(action, PythonAction):
-                    action_sig = inspect.signature(action.py_callable)
-                    if 'dryrun' in action_sig.parameters:
-                        execute_on_dryrun = True
-                        action.kwargs['dryrun'] = dryrun
-
-                if (not dryrun) or execute_on_dryrun:
-                    result = action.execute(out=outstream)
-                    if isinstance(result, BaseFail):
-                        sys.stderr.write(str(result))
+        pass
 
     def title(self):
         """String representation on output.
 
         @return: (str) Task name and actions
         """
-        if self.custom_title:
-            return self.custom_title(self)
-        return self.name
+        pass
 
 
     def __repr__(self):
@@ -547,19 +389,11 @@ class Task:
         """remove attributes that might contain unpickleble content
         mostly probably closures
         """
-        to_pickle = self.__dict__.copy()
-        del to_pickle['_actions']
-        del to_pickle['_action_instances']
-        del to_pickle['clean_actions']
-        del to_pickle['teardown']
-        del to_pickle['custom_title']
-        del to_pickle['value_savers']
-        del to_pickle['uptodate']
-        return to_pickle
+        pass
 
     def update_from_pickle(self, pickle_obj):
         """update self with data from pickled Task"""
-        self.__dict__.update(pickle_obj)
+        pass
 
     def __eq__(self, other):
         return self.name == other.name
@@ -579,39 +413,13 @@ def dict_to_task(task_dict):
     @param task_dict (dict): task representation as a dict.
     @raise InvalidTask: If unexpected fields were passed in task_dict
     """
-    # check required fields
-    if 'actions' not in task_dict:
-        raise InvalidTask("Task %s must contain 'actions' field. %s" %
-                          (task_dict['name'], task_dict))
-
-    # user friendly. dont go ahead with invalid input.
-    task_attrs = list(task_dict.keys())
-    valid_attrs = set(Task.valid_attr.keys())
-    for key in task_attrs:
-        if key not in valid_attrs:
-            name = task_dict['name']
-            raise InvalidTask(f"Task {name} contains invalid field: '{key}'")
-
-    return Task(**task_dict)
+    pass
 
 
 
 def clean_targets(task, dryrun):
     """remove all targets from a task"""
-    for target in sorted(task.targets, reverse=True):
-        if os.path.isfile(target):
-            print("%s - removing file '%s'" % (task.name, target))
-            if not dryrun:
-                os.remove(target)
-        elif os.path.isdir(target):
-            if os.listdir(target):
-                msg = "%s - cannot remove (it is not empty) '%s'"
-                print(msg % (task.name, target))
-            else:
-                msg = "%s - removing dir '%s'"
-                print(msg % (task.name, target))
-                if not dryrun:
-                    os.rmdir(target)
+    pass
 
 
 # uptodate
@@ -628,34 +436,21 @@ class result_dep(UptodateCalculator):
 
     def configure_task(self, task):
         """to be called by doit when create the task"""
-        # result_dep creates an implicit task_dep
-        if self.setup_dep:
-            task.setup_tasks.append(self.dep_name)
-        else:
-            task.task_dep.append(self.dep_name)
+        pass
 
 
     def _result_single(self):
         """get result from a single task"""
-        return self.get_val(self.dep_name, 'result:')
+        pass
 
     def _result_group(self, dep_task):
         """get result from a group task
         the result is the combination of results of all sub-tasks
         """
-        prefix = dep_task.name + ":"
-        sub_tasks = {}
-        for sub in dep_task.task_dep:
-            if sub.startswith(prefix):
-                sub_tasks[sub] = self.get_val(sub, 'result:')
-        return sub_tasks
+        pass
 
     def _get_dep_result(self, dep_task):
-        if not dep_task.has_subtask:
-            dep_result = self._result_single()
-        else:
-            dep_result = self._result_group(dep_task)
-        return dep_result
+        pass
 
 
     def __call__(self, task, values):
@@ -665,7 +460,7 @@ class result_dep(UptodateCalculator):
 
         def result_saver():
             # get latest value after execution of dependent task
-            return {self.result_name: self._get_dep_result(dep_task)}
+            pass
         task.value_savers.append(result_saver)
 
         last_success = values.get(self.result_name)

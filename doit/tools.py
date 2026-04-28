@@ -17,19 +17,13 @@ result_dep  # pyflakes
 # action
 def create_folder(dir_path):
     """create a folder in the given path if it doesnt exist yet."""
-    os.makedirs(dir_path, exist_ok=True)
+    pass
 
 
 # title
 def title_with_actions(task):
     """return task name task actions"""
-    if task.actions:
-        title = "\n\t".join([str(action) for action in task.actions])
-    # A task that contains no actions at all
-    # is used as group task
-    else:
-        title = "Group: %s" % ", ".join(task.task_dep)
-    return "%s => %s" % (task.name, title)
+    pass
 
 
 
@@ -38,10 +32,7 @@ def run_once(task, values):
     """execute task just once
     used when user manually manages a dependency
     """
-    def save_executed():
-        return {'run-once': True}
-    task.value_savers.append(save_executed)
-    return values.get('run-once', False)
+    pass
 
 
 
@@ -57,19 +48,10 @@ class config_changed:
         self.encoder = encoder
 
     def _calc_digest(self):
-        if isinstance(self.config, str):
-            return self.config
-        elif isinstance(self.config, dict):
-            data = json.dumps(self.config, sort_keys=True, cls=self.encoder)
-            byte_data = data.encode("utf-8")
-            return hashlib.md5(byte_data).hexdigest()
-        else:
-            msg = ('Invalid type of config_changed parameter got %s,'
-                   ' must be string or dict')
-            raise Exception(msg % (type(self.config),))
+        pass
 
     def configure_task(self, task):
-        task.value_savers.append(lambda: {'_config_changed': self.config_digest})
+        pass
 
     def __call__(self, task, values):
         """return True if config values are UNCHANGED"""
@@ -106,7 +88,7 @@ class timeout:
 
     def __call__(self, task, values):
         def save_now():
-            return {'success-time': time_module.time()}
+            pass
         task.value_savers.append(save_now)
         last_success = values.get('success-time', None)
         if last_success is None:
@@ -153,7 +135,7 @@ class check_timestamp_unchanged:
         self._key = '.'.join([self._file_name, self._timeattr])
 
     def _get_time(self):
-        return getattr(os.stat(self._file_name), self._timeattr)
+        pass
 
     def __call__(self, task, values):
         """register action that saves the timestamp and check current timestamp
@@ -162,7 +144,7 @@ class check_timestamp_unchanged:
                          (e.g. doesn't exist)
         """
         def save_now():
-            return {self._key: self._get_time()}
+            pass
         task.value_savers.append(save_now)
 
         prev_time = values.get(self._key)
@@ -183,14 +165,7 @@ class LongRunning(CmdAction):
         * "swallow" KeyboardInterrupt
     """
     def execute(self, out=None, err=None):
-        action = self.expand_action()
-        process = subprocess.Popen(
-            action, shell=self.shell, stdout=out, stderr=err, **self.pkwargs)
-        try:
-            process.wait()
-        except KeyboardInterrupt:
-            # normal way to stop interactive process
-            pass
+        pass
 
 # the name InteractiveAction is deprecated on 0.25
 InteractiveAction = LongRunning
@@ -202,14 +177,7 @@ class Interactive(CmdAction):
        * the output is never captured
     """
     def execute(self, out=None, err=None):
-        action = self.expand_action()
-        process = subprocess.Popen(
-            action, shell=self.shell, stdout=out, stderr=err, **self.pkwargs)
-        process.wait()
-        if process.returncode != 0:
-            return exceptions.TaskFailed(
-                "Interactive command failed: '%s' returned %s" %
-                (action, process.returncode))
+        pass
 
 
 
@@ -221,16 +189,7 @@ class PythonInteractiveAction(PythonAction):
        * it is successful unless a exception is raised
     """
     def execute(self, out=None, err=None):
-        kwargs = self._prepare_kwargs()
-        try:
-            returned_value = self.py_callable(*self.args, **kwargs)
-        except Exception as exception:
-            return exceptions.TaskError("PythonAction Error", exception)
-        if isinstance(returned_value, str):
-            self.result = returned_value
-        elif isinstance(returned_value, dict):
-            self.values = returned_value
-            self.result = returned_value
+        pass
 
 
 # debug helper
@@ -238,10 +197,7 @@ def set_trace():  # pragma: no cover
     """start debugger, make sure stdout shows pdb output.
     output is not restored.
     """
-    import pdb
-    import sys
-    debugger = pdb.Pdb(stdin=sys.__stdin__, stdout=sys.__stdout__)
-    debugger.set_trace(sys._getframe().f_back)  # pylint: disable=W0212
+    pass
 
 
 
@@ -264,45 +220,7 @@ def load_ipython_extension(ip=None):  # pragma: no cover
 
     [1] http://ipython.org/ipython-doc/dev/interactive/tutorial.html#magic-functions
     """
-    from IPython.core.getipython import get_ipython
-    from IPython.core.magic import register_line_magic
-
-    from doit.cmd_base import ModuleTaskLoader
-    from doit.doit_cmd import DoitMain
-
-    # Only (re)load_ext provides the ip context.
-    ip = ip or get_ipython()
-
-    @register_line_magic
-    def doit(line):
-        """
-        Run *doit* with `task_creators` from all interactive variables
-        (IPython's global namespace).
-
-        Examples:
-
-            >>> %doit --help          ## Show help for options and arguments.
-
-            >>> def task_foo():
-                    return {'actions': ['echo hi IPython'],
-                            'verbosity': 2}
-
-            >>> %doit list            ## List any tasks discovered.
-            foo
-
-            >>> %doit                 ## Run any tasks.
-            .  foo
-            hi IPython
-
-        """
-        # Override db-files location inside ipython-profile dir,
-        # which is certainly writable.
-        prof_dir = ip.profile_dir.location
-        opt_vals = {'dep_file': os.path.join(prof_dir, 'db', '.doit.db')}
-        commander = DoitMain(ModuleTaskLoader(ip.user_module),
-                             extra_config={'GLOBAL': opt_vals})
-        commander.BIN_NAME = 'doit'
-        commander.run(line.split())
+    pass
 
 # also expose another way of registering ipython extension
 register_doit_as_IPython_magic = load_ipython_extension
